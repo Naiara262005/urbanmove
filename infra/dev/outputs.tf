@@ -22,3 +22,13 @@ output "processed_events_table_name" {
   description = "Nombre de la tabla DynamoDB de idempotencia."
   value       = module.storage.processed_events_table_name
 }
+
+output "availability_table_name" {
+  description = "Nombre de la tabla DynamoDB del microservicio availability."
+  value       = module.availability_table.table_name
+}
+
+output "availability_table_arn" {
+  description = "ARN de la tabla DynamoDB del microservicio availability."
+  value       = module.availability_table.table_arn
+}

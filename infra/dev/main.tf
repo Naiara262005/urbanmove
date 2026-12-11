@@ -42,3 +42,9 @@ module "storage" {
   datalake_bucket_name = var.datalake_bucket_name
   force_destroy        = true
 }
+
+module "availability_table" {
+  source = "../modules/availability_table"
+
+  environment = "dev"
+}
