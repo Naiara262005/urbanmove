@@ -32,3 +32,13 @@ output "availability_table_arn" {
   description = "ARN de la tabla DynamoDB del microservicio availability."
   value       = module.availability_table.table_arn
 }
+
+output "inventory_table_name" {
+  description = "Nombre de la tabla DynamoDB del microservicio inventory."
+  value       = module.inventory_table.table_name
+}
+
+output "inventory_table_arn" {
+  description = "ARN de la tabla DynamoDB del microservicio inventory."
+  value       = module.inventory_table.table_arn
+}
