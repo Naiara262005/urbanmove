@@ -54,3 +54,9 @@ module "inventory_table" {
 
   environment = "dev"
 }
+
+module "maintenance_table" {
+  source = "../modules/maintenance_table"
+
+  environment = "dev"
+}
