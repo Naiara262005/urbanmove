@@ -48,3 +48,9 @@ module "availability_table" {
 
   environment = "dev"
 }
+
+module "inventory_table" {
+  source = "../modules/inventory_table"
+
+  environment = "dev"
+}
