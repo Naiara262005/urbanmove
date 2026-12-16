@@ -288,7 +288,19 @@
       if (corr) document.getElementById('corrDisplay').textContent = 'Correlation ID: ' + corr;
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        const msg = data.detail || ('Error HTTP ' + resp.status);
+        let msg = 'Error HTTP ' + resp.status;
+        if (typeof data.detail === 'string') {
+          msg = data.detail;
+        } else if (Array.isArray(data.detail)) {
+          msg = data.detail
+            .map(e => {
+              const field = Array.isArray(e.loc) ? e.loc[e.loc.length - 1] : '';
+              return (field ? field + ': ' : '') + (e.msg || JSON.stringify(e));
+            })
+            .join(' | ');
+        } else if (data.detail) {
+          msg = JSON.stringify(data.detail);
+        }
         notify(msg + (corr ? ' [' + corr + ']' : ''), true);
         throw new Error(msg);
       }
