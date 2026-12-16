@@ -125,3 +125,14 @@ class EventAckResponse(BaseModel):
     processed: bool
     duplicate: bool
     created_order_ids: list[str]
+
+
+class RelocationMetricsResponse(BaseModel):
+    """Metricas operacionales agregadas de ordenes de recolocacion."""
+
+    model_config = ConfigDict(frozen=True)
+
+    service: str = "relocation"
+    total_orders: int
+    by_status: dict[str, int]
+    total_vehicles_relocated: int

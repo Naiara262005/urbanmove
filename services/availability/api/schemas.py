@@ -77,3 +77,14 @@ class EventAckResponse(BaseModel):
 
     event_id: UUID
     processed: bool
+
+
+class AvailabilityMetricsResponse(BaseModel):
+    """Metricas operacionales agregadas de disponibilidad de flota."""
+
+    model_config = ConfigDict(frozen=True)
+
+    service: str = "availability"
+    total_vehicles: int
+    by_status: dict[str, int]
+    by_zone: dict[str, int]

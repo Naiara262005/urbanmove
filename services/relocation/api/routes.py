@@ -1,5 +1,6 @@
 """Endpoints FastAPI del microservicio relocation (cero logica de negocio)."""
 
+from collections import Counter
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -23,6 +24,7 @@ from services.relocation.api.schemas import (
     EventAckResponse,
     HealthResponse,
     PlanRelocationsRequest,
+    RelocationMetricsResponse,
     RelocationOrderResponse,
     StartRelocationRequest,
 )
@@ -48,6 +50,23 @@ router = APIRouter()
 def health_check() -> HealthResponse:
     """Devuelve el estado de salud del microservicio."""
     return HealthResponse()
+
+
+@router.get("/metrics", response_model=RelocationMetricsResponse, tags=["observability"])
+def get_metrics(
+    use_case: Annotated[ListRelocationOrders, Depends(get_list_orders_use_case)],
+) -> RelocationMetricsResponse:
+    """Expone metricas basicas de ordenes de recolocacion por estado."""
+    orders = use_case.execute()
+    status_counts = Counter(order.status.value for order in orders)
+    relocated = sum(
+        order.quantity for order in orders if order.status == RelocationOrderStatus.COMPLETED
+    )
+    return RelocationMetricsResponse(
+        total_orders=len(orders),
+        by_status=dict(sorted(status_counts.items())),
+        total_vehicles_relocated=relocated,
+    )
 
 
 @router.post(

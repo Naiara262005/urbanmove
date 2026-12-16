@@ -170,3 +170,12 @@ def test_plan_endpoint_and_idempotent_hotspot_events_endpoint() -> None:
 
     # Solo 2 eventos RelocationOrderCreated en total (1 de /orders/plan + 1 del primer /events)
     assert len(publisher.by_type(EventType.RELOCATION_ORDER_CREATED)) == 2
+
+    metrics = client.get("/metrics")
+    assert metrics.status_code == 200
+    assert metrics.json() == {
+        "service": "relocation",
+        "total_orders": 2,
+        "by_status": {"CANCELLED": 1, "PENDING": 1},
+        "total_vehicles_relocated": 0,
+    }
