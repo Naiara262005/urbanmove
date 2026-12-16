@@ -62,3 +62,13 @@ output "relocation_table_arn" {
   description = "ARN de la tabla DynamoDB del microservicio relocation."
   value       = module.relocation_table.table_arn
 }
+
+output "maintenance_detector_function_name" {
+  description = "Nombre de la funcion Lambda de deteccion de mantenimiento."
+  value       = module.lambda_maintenance_detector.function_name
+}
+
+output "maintenance_detector_function_arn" {
+  description = "ARN de la funcion Lambda de deteccion de mantenimiento."
+  value       = module.lambda_maintenance_detector.function_arn
+}
