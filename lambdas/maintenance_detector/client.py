@@ -149,7 +149,6 @@ class HttpMaintenanceClient:
                 url,
                 json=payload,
                 headers=headers,
-                timeout=self._timeout_seconds,
             )
         with httpx.Client(timeout=self._timeout_seconds) as client:
             return client.post(url, json=payload, headers=headers)

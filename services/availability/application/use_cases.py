@@ -174,15 +174,17 @@ class HandleLifecycleEvent:
         Returns:
             True si el evento se proceso ahora; False si era duplicado o no aplica.
         """
-        if not self._processed_events_store.mark_as_processed(event.event_id):
+        if self._processed_events_store.has_been_processed(event.event_id):
             return False
 
         if event.event_type == EventType.VEHICLE_PURCHASED:
             self._handle_vehicle_purchased(event)
+            self._processed_events_store.mark_as_processed(event.event_id)
             return True
 
         target_state = _EVENT_TARGET_STATE.get(event.event_type)
         if target_state is None:
+            self._processed_events_store.mark_as_processed(event.event_id)
             return False
 
         vehicle_id = str(event.payload.get("vehicle_id", "")).strip()
@@ -214,6 +216,7 @@ class HandleLifecycleEvent:
             )
 
         self._repository.save(vehicle)
+        self._processed_events_store.mark_as_processed(event.event_id)
 
         if became_low_battery:
             low_battery_event = self._event_factory.create(

@@ -15,3 +15,9 @@ variable "datalake_bucket_name" {
   type        = string
   default     = "urbanmove-datalake-dev"
 }
+
+variable "maintenance_service_url" {
+  description = "URL base del microservicio maintenance accesible desde la Lambda en dev."
+  type        = string
+  default     = "http://host.docker.internal:8003"
+}

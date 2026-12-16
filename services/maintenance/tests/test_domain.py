@@ -104,3 +104,49 @@ def test_order_validation_errors() -> None:
     order.withdraw()
     with pytest.raises(InvalidBatteryLevelError):
         order.complete(battery_level=150)
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "match"),
+    [
+        ({"order_id": "   "}, "order_id"),
+        ({"zone_id": "   "}, "zone_id"),
+        ({"assigned_technician": "   "}, "assigned_technician"),
+    ],
+)
+def test_order_defensive_constructor_validations(kwargs: dict[str, object], match: str) -> None:
+    base: dict[str, object] = {
+        "vehicle_id": "bike-1",
+        "task_type": MaintenanceTaskType.REPAIR,
+        "reason": "Loose handlebar",
+        "zone_id": "zone-a",
+    }
+    base.update(kwargs)
+    with pytest.raises(MaintenanceDomainError, match=match):
+        MaintenanceOrder(**base)  # type: ignore[arg-type]
+
+
+def test_order_defensive_method_validations() -> None:
+    order = MaintenanceOrder(
+        vehicle_id="bike-2",
+        task_type=MaintenanceTaskType.REPAIR,
+        reason="Brake noise",
+        zone_id="zone-a",
+    )
+    with pytest.raises(MaintenanceDomainError, match="technician_id"):
+        order.assign("   ")
+    with pytest.raises(MaintenanceDomainError, match="technician_id"):
+        order.withdraw(technician_id="   ")
+
+    order.withdraw(technician_id="tech-1")
+    with pytest.raises(InvalidOrderTransitionError):
+        order.cancel()
+    with pytest.raises(MaintenanceDomainError, match="technician_id"):
+        order.start_work(technician_id="   ")
+
+    order.start_work(task_type=MaintenanceTaskType.INSPECTION, technician_id="tech-2")
+    assert order.task_type == MaintenanceTaskType.INSPECTION
+    assert order.assigned_technician == "tech-2"
+
+    with pytest.raises(MaintenanceDomainError, match="zone_id"):
+        order.complete(zone_id="   ")

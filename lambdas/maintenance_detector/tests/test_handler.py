@@ -98,7 +98,7 @@ def test_lambda_handler_reports_only_failed_items_for_sqs_retry_and_dlq() -> Non
 
 def test_build_package_creates_deterministic_zip_without_tests(tmp_path: Path) -> None:
     output_zip = tmp_path / "maintenance_detector.zip"
-    created = build_package(output_zip=output_zip)
+    created = build_package(output_zip=output_zip, include_deps=False)
 
     assert created.exists()
     with ZipFile(created, "r") as archive:
@@ -108,3 +108,37 @@ def test_build_package_creates_deterministic_zip_without_tests(tmp_path: Path) -
     assert "lambdas/maintenance_detector/processor.py" in names
     assert "shared/events/domain_event.py" in names
     assert not any("/tests/" in name for name in names)
+
+
+def test_build_package_invokes_linux_x86_64_pip_and_packs_staged_dependencies(
+    tmp_path: Path,
+) -> None:
+    captured_commands: list[list[str]] = []
+
+    def _fake_pip_runner(command) -> None:
+        cmd_list = list(command)
+        captured_commands.append(cmd_list)
+        target_idx = cmd_list.index("--target") + 1
+        staging_dir = Path(cmd_list[target_idx])
+        (staging_dir / "httpx").mkdir(parents=True, exist_ok=True)
+        (staging_dir / "httpx" / "__init__.py").write_text("# stub httpx\n", encoding="utf-8")
+        (staging_dir / "httpx-0.29.0.dist-info").mkdir(parents=True, exist_ok=True)
+        (staging_dir / "httpx-0.29.0.dist-info" / "METADATA").write_text("meta", encoding="utf-8")
+
+    output_zip = tmp_path / "with_deps.zip"
+    build_package(output_zip=output_zip, include_deps=True, pip_runner=_fake_pip_runner)
+
+    assert len(captured_commands) == 1
+    cmd = captured_commands[0]
+    assert "--platform" in cmd
+    assert "manylinux2014_x86_64" in cmd
+    assert "--python-version" in cmd
+    assert "3.12" in cmd
+    assert "--only-binary=:all:" in cmd
+
+    with ZipFile(output_zip, "r") as archive:
+        names = set(archive.namelist())
+
+    assert "httpx/__init__.py" in names
+    assert not any(".dist-info/" in name for name in names)
+    assert "lambdas/maintenance_detector/handler.py" in names

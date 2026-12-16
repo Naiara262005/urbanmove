@@ -120,3 +120,34 @@ def test_plan_relocations_and_idempotent_demand_hotspot_handler() -> None:
     created_events = publisher.by_type(EventType.RELOCATION_ORDER_CREATED)
     assert len(created_events) == 2
     assert created_events[-1].correlation_id == "corr-hotspot-1"
+
+
+def test_handle_demand_hotspot_does_not_mark_processed_when_persist_fails() -> None:
+    class _FailingCreateRepo(InMemoryRelocationRepository):
+        def create(self, order) -> None:
+            msg = "Simulated DynamoDB write failure"
+            raise RuntimeError(msg)
+
+    repo = _FailingCreateRepo()
+    publisher = InMemoryEventPublisher()
+    factory = EventFactory(source="relocation")
+    store = InMemoryProcessedEventsStore()
+
+    creator = CreateRelocationOrder(repo, publisher, factory)
+    planner = PlanRelocationsFromDemand(creator)
+    handler = HandleDemandHotspotEvent(store, creator, planner)
+
+    hotspot_event = EventFactory(source="lambda_datamarts_and_relocation").create(
+        EventType.DEMAND_HOTSPOT_DETECTED,
+        payload={
+            "source_zone_id": "zone-port",
+            "target_zone_id": "zone-campus",
+            "vehicle_type": "BICYCLE",
+            "quantity": 3,
+        },
+    )
+
+    with pytest.raises(RuntimeError, match="Simulated DynamoDB write failure"):
+        handler.execute(hotspot_event)
+
+    assert store.has_been_processed(hotspot_event.event_id) is False
