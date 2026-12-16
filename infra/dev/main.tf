@@ -60,3 +60,9 @@ module "maintenance_table" {
 
   environment = "dev"
 }
+
+module "relocation_table" {
+  source = "../modules/relocation_table"
+
+  environment = "dev"
+}
