@@ -15,6 +15,12 @@ variable "max_receive_count" {
   default     = 3
 }
 
+variable "visibility_timeout_seconds" {
+  description = "Visibility timeout SQS (>= 6x timeout de la Lambda consumidora, 180s para 30s)."
+  type        = number
+  default     = 180
+}
+
 variable "consumers" {
   description = "Mapa de consumidores SQS y lista de event_type permitidos (lista vacia = todos)."
   type = map(object({
