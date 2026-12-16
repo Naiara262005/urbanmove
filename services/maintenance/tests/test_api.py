@@ -147,3 +147,12 @@ def test_cancel_order_endpoint_allows_new_order_for_same_vehicle() -> None:
         },
     )
     assert second.status_code == 201
+
+    metrics = client.get("/metrics")
+    assert metrics.status_code == 200
+    assert metrics.json() == {
+        "service": "maintenance",
+        "total_orders": 2,
+        "by_status": {"CANCELLED": 1, "OPEN": 1},
+        "by_task_type": {"INSPECTION": 1, "REPAIR": 1},
+    }

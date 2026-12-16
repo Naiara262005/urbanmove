@@ -60,7 +60,7 @@ ignore = ["ANN401"]  # `Any` permitido de forma explícita (p. ej. payload de ev
 "tests/**" = ["S101", "S105", "S106", "ANN"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["shared", "services", "lambdas", "apps"]
+known-first-party = ["shared", "services", "lambdas", "apps", "scripts"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -77,7 +77,7 @@ markers = [
 
 # ------------------------------------------------------------ Coverage
 [tool.coverage.run]
-source = ["shared", "services", "lambdas", "apps"]
+source = ["shared", "services", "lambdas", "apps", "scripts"]
 branch = true
 
 [tool.coverage.report]

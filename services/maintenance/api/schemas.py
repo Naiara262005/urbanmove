@@ -98,3 +98,14 @@ class MaintenanceOrderResponse(BaseModel):
             updated_at=entity.updated_at,
             completed_at=entity.completed_at,
         )
+
+
+class MaintenanceMetricsResponse(BaseModel):
+    """Metricas operacionales agregadas de ordenes de mantenimiento."""
+
+    model_config = ConfigDict(frozen=True)
+
+    service: str = "maintenance"
+    total_orders: int
+    by_status: dict[str, int]
+    by_task_type: dict[str, int]

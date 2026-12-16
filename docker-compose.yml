@@ -15,3 +15,139 @@ services:
       timeout: 5s
       retries: 15
       start_period: 10s
+
+  availability:
+    build:
+      context: .
+      dockerfile: services/availability/Dockerfile
+    container_name: urbanmove-availability
+    ports:
+      - "8001:8000"
+    environment:
+      - URBANMOVE_ENVIRONMENT=dev
+      - URBANMOVE_SERVICE_NAME=availability
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - URBANMOVE_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:urbanmove-events
+      - AVAILABILITY_TABLE_NAME=urbanmove-availability-dev
+      - PROCESSED_EVENTS_TABLE_NAME=urbanmove-processed-events-dev
+    depends_on:
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  inventory:
+    build:
+      context: .
+      dockerfile: services/inventory/Dockerfile
+    container_name: urbanmove-inventory
+    ports:
+      - "8002:8000"
+    environment:
+      - URBANMOVE_ENVIRONMENT=dev
+      - URBANMOVE_SERVICE_NAME=inventory
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - URBANMOVE_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:urbanmove-events
+      - INVENTORY_TABLE_NAME=urbanmove-inventory-dev
+    depends_on:
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  maintenance:
+    build:
+      context: .
+      dockerfile: services/maintenance/Dockerfile
+    container_name: urbanmove-maintenance
+    ports:
+      - "8003:8000"
+    environment:
+      - URBANMOVE_ENVIRONMENT=dev
+      - URBANMOVE_SERVICE_NAME=maintenance
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - URBANMOVE_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:urbanmove-events
+      - MAINTENANCE_TABLE_NAME=urbanmove-maintenance-dev
+    depends_on:
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  relocation:
+    build:
+      context: .
+      dockerfile: services/relocation/Dockerfile
+    container_name: urbanmove-relocation
+    ports:
+      - "8004:8000"
+    environment:
+      - URBANMOVE_ENVIRONMENT=dev
+      - URBANMOVE_SERVICE_NAME=relocation
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - URBANMOVE_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:urbanmove-events
+      - RELOCATION_TABLE_NAME=urbanmove-relocation-dev
+      - PROCESSED_EVENTS_TABLE_NAME=urbanmove-processed-events-dev
+    depends_on:
+      localstack:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  maintenance-app:
+    build:
+      context: .
+      dockerfile: apps/maintenance_app/Dockerfile
+    container_name: urbanmove-maintenance-app
+    ports:
+      - "8080:8000"
+    environment:
+      - URBANMOVE_ENVIRONMENT=dev
+      - URBANMOVE_SERVICE_NAME=maintenance-app
+      - AVAILABILITY_SERVICE_URL=http://availability:8000
+      - INVENTORY_SERVICE_URL=http://inventory:8000
+      - MAINTENANCE_SERVICE_URL=http://maintenance:8000
+      - RELOCATION_SERVICE_URL=http://relocation:8000
+    depends_on:
+      availability:
+        condition: service_healthy
+      inventory:
+        condition: service_healthy
+      maintenance:
+        condition: service_healthy
+      relocation:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s

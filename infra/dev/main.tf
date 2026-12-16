@@ -32,6 +32,11 @@ module "messaging" {
         "VehicleRetired",
       ]
     }
+    relocation-sync = {
+      event_types = [
+        "DemandHotspotDetected",
+      ]
+    }
   }
 }
 

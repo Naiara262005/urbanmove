@@ -153,3 +153,12 @@ def test_events_endpoint_enforces_idempotency() -> None:
     fetched = client.get("/vehicles/scooter-evt-1")
     assert fetched.status_code == 200
     assert fetched.json()["zone_id"] == "zone-south"
+
+    metrics = client.get("/metrics")
+    assert metrics.status_code == 200
+    assert metrics.json() == {
+        "service": "availability",
+        "total_vehicles": 1,
+        "by_status": {"AVAILABLE": 1},
+        "by_zone": {"zone-south": 1},
+    }

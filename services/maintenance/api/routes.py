@@ -1,5 +1,6 @@
 """Endpoints FastAPI del microservicio maintenance (cero logica de negocio)."""
 
+from collections import Counter
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -20,6 +21,7 @@ from services.maintenance.api.schemas import (
     CompleteOrderRequest,
     CreateOrderRequest,
     HealthResponse,
+    MaintenanceMetricsResponse,
     MaintenanceOrderResponse,
     StartWorkRequest,
     WithdrawOrderRequest,
@@ -46,6 +48,21 @@ router = APIRouter()
 def health_check() -> HealthResponse:
     """Devuelve el estado de salud del microservicio."""
     return HealthResponse()
+
+
+@router.get("/metrics", response_model=MaintenanceMetricsResponse, tags=["observability"])
+def get_metrics(
+    use_case: Annotated[ListMaintenanceOrders, Depends(get_list_orders_use_case)],
+) -> MaintenanceMetricsResponse:
+    """Expone metricas basicas de ordenes de mantenimiento por estado y tipo."""
+    orders = use_case.execute()
+    status_counts = Counter(order.status.value for order in orders)
+    task_counts = Counter(order.task_type.value for order in orders)
+    return MaintenanceMetricsResponse(
+        total_orders=len(orders),
+        by_status=dict(sorted(status_counts.items())),
+        by_task_type=dict(sorted(task_counts.items())),
+    )
 
 
 @router.post(

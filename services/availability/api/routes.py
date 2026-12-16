@@ -1,5 +1,6 @@
 """Endpoints FastAPI del microservicio availability (cero logica de negocio)."""
 
+from collections import Counter
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
@@ -13,6 +14,7 @@ from services.availability.api.dependencies import (
     get_update_battery_use_case,
 )
 from services.availability.api.schemas import (
+    AvailabilityMetricsResponse,
     EventAckResponse,
     HealthResponse,
     RegisterVehicleRequest,
@@ -38,6 +40,21 @@ router = APIRouter()
 def health_check() -> HealthResponse:
     """Devuelve el estado de salud del microservicio."""
     return HealthResponse()
+
+
+@router.get("/metrics", response_model=AvailabilityMetricsResponse, tags=["observability"])
+def get_metrics(
+    use_case: Annotated[ListAvailableVehicles, Depends(get_list_vehicles_use_case)],
+) -> AvailabilityMetricsResponse:
+    """Expone metricas basicas de recursos por estado y por zona."""
+    vehicles = use_case.execute(status=None)
+    status_counts = Counter(vehicle.status.value for vehicle in vehicles)
+    zone_counts = Counter(vehicle.zone_id for vehicle in vehicles)
+    return AvailabilityMetricsResponse(
+        total_vehicles=len(vehicles),
+        by_status=dict(sorted(status_counts.items())),
+        by_zone=dict(sorted(zone_counts.items())),
+    )
 
 
 @router.post(
