@@ -128,3 +128,69 @@ def test_relocation_order_validates_route_quantity_and_timestamps() -> None:
             reason="Naive timestamp",
             created_at=datetime(2026, 9, 10, 12, 0, 0),  # noqa: DTZ001
         )
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "match"),
+    [
+        ({"order_id": "   "}, "order_id"),
+        ({"source_zone_id": "   "}, "non-empty"),
+        ({"target_zone_id": "   "}, "non-empty"),
+        ({"reason": "   "}, "reason"),
+        ({"priority": 0}, "priority"),
+        ({"assigned_operator": "   "}, "assigned_operator"),
+    ],
+)
+def test_relocation_order_defensive_constructor_validations(
+    kwargs: dict[str, object],
+    match: str,
+) -> None:
+    base: dict[str, object] = {
+        "source_zone_id": "zone-a",
+        "target_zone_id": "zone-b",
+        "vehicle_type": VehicleType.SCOOTER,
+        "quantity": 2,
+        "reason": "Rebalance",
+    }
+    base.update(kwargs)
+    with pytest.raises(RelocationDomainError, match=match):
+        RelocationOrder(**base)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "match"),
+    [
+        ({"zone_id": "  ", "available_vehicles": 1, "recent_demand": 5}, "zone_id"),
+        ({"zone_id": "z1", "available_vehicles": -1, "recent_demand": 5}, "available_vehicles"),
+        ({"zone_id": "z1", "available_vehicles": 1, "recent_demand": -1}, "recent_demand"),
+        (
+            {"zone_id": "z1", "available_vehicles": 1, "recent_demand": 5, "target_capacity": 0},
+            "target_capacity",
+        ),
+    ],
+)
+def test_zone_demand_snapshot_defensive_validations(
+    kwargs: dict[str, object],
+    match: str,
+) -> None:
+    with pytest.raises(RelocationDomainError, match=match):
+        ZoneDemandSnapshot(**kwargs)  # type: ignore[arg-type]
+
+
+def test_relocation_order_defensive_method_validations() -> None:
+    order = RelocationOrder(
+        source_zone_id="zone-a",
+        target_zone_id="zone-b",
+        vehicle_type=VehicleType.BICYCLE,
+        quantity=3,
+        reason="Evening peak",
+    )
+    with pytest.raises(RelocationDomainError, match="operator_id"):
+        order.assign("   ")
+    with pytest.raises(RelocationDomainError, match="operator_id"):
+        order.start(operator_id="   ")
+
+    order.start(operator_id="op-9")
+    assert order.assigned_operator == "op-9"
+    with pytest.raises(InvalidOrderTransitionError):
+        order.start()

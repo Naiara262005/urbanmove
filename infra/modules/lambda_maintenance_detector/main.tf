@@ -28,6 +28,45 @@ resource "aws_iam_role" "lambda_exec" {
   }
 }
 
+data "aws_iam_policy_document" "lambda_permissions" {
+  statement {
+    sid = "AllowSQSConsume"
+    actions = [
+      "sqs:ReceiveMessage",
+      "sqs:DeleteMessage",
+      "sqs:GetQueueAttributes",
+    ]
+    resources = [var.source_queue_arn]
+  }
+
+  statement {
+    sid = "AllowProcessedEventsDynamoDB"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+    ]
+    resources = ["arn:aws:dynamodb:*:*:table/${var.processed_events_table_name}"]
+  }
+
+  statement {
+    sid = "AllowCloudWatchLogs"
+    actions = [
+      "logs:CreateLogGroup",
+      "logs:CreateLogStream",
+      "logs:PutLogEvents",
+    ]
+    resources = ["arn:aws:logs:*:*:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "lambda_exec" {
+  count = local.use_external_role ? 0 : 1
+
+  name   = "urbanmove-maintenance-detector-policy-${var.environment}"
+  role   = aws_iam_role.lambda_exec[0].id
+  policy = data.aws_iam_policy_document.lambda_permissions.json
+}
+
 resource "aws_lambda_function" "maintenance_detector" {
   function_name    = "urbanmove-maintenance-detector-${var.environment}"
   role             = local.resolved_role_arn

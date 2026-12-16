@@ -55,3 +55,51 @@ jobs:
         run: |
           terraform -chdir=infra/dev init -backend=false
           terraform -chdir=infra/dev validate
+
+  build-containers:
+    name: Build Docker (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - availability
+          - inventory
+          - maintenance
+          - relocation
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Construir imagen Docker de ${{ matrix.service }}
+        run: docker build -f services/${{ matrix.service }}/Dockerfile -t urbanmove-${{ matrix.service }}:ci .
+
+  package-lambdas:
+    name: Empaquetar Lambdas (Python 3.12)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar paquete base
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Empaquetar lambda_maintenance_detector
+        run: |
+          python -m lambdas.maintenance_detector.package
+          test -s lambdas/maintenance_detector/dist/maintenance_detector.zip
+
+      - name: Publicar artefacto ZIP de la Lambda
+        uses: actions/upload-artifact@v4
+        with:
+          name: lambda-maintenance-detector-zip
+          path: lambdas/maintenance_detector/dist/maintenance_detector.zip
+          retention-days: 7

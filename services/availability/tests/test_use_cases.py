@@ -188,3 +188,33 @@ def test_handle_lifecycle_events_with_idempotency() -> None:
     assert vehicle.status == VehicleState.AVAILABLE
     assert vehicle.zone_id == "zone-1"
     assert vehicle.battery_level == 100
+
+
+def test_handle_lifecycle_event_does_not_mark_processed_when_save_fails() -> None:
+    class _FailingSaveRepo(InMemoryAvailabilityRepository):
+        def save(self, vehicle) -> None:
+            msg = "Simulated DynamoDB write failure"
+            raise RuntimeError(msg)
+
+    repo = _FailingSaveRepo()
+    store = InMemoryProcessedEventsStore()
+    handler = HandleLifecycleEvent(
+        repository=repo,
+        processed_events_store=store,
+        event_publisher=InMemoryEventPublisher(),
+        event_factory=EventFactory(source="availability"),
+    )
+    event = EventFactory(source="inventory").create(
+        EventType.VEHICLE_PURCHASED,
+        payload={
+            "vehicle_id": "bike-err-save",
+            "vehicle_type": "BICYCLE",
+            "zone_id": "zone-1",
+            "battery_level": 100,
+        },
+    )
+
+    with pytest.raises(RuntimeError, match="Simulated DynamoDB write failure"):
+        handler.execute(event)
+
+    assert store.has_been_processed(event.event_id) is False

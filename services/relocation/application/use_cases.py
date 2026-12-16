@@ -261,10 +261,11 @@ class HandleDemandHotspotEvent:
 
     def execute(self, event: DomainEvent) -> HotspotHandlingResult:
         """Procesa el evento una sola vez por event_id; ignora duplicados sin error."""
-        if not self._processed_events_store.mark_as_processed(event.event_id):
+        if self._processed_events_store.has_been_processed(event.event_id):
             return HotspotHandlingResult(processed=False, duplicate=True, created_order_ids=[])
 
         if event.event_type != EventType.DEMAND_HOTSPOT_DETECTED:
+            self._processed_events_store.mark_as_processed(event.event_id)
             return HotspotHandlingResult(processed=False, duplicate=False, created_order_ids=[])
 
         payload = event.payload
@@ -295,6 +296,7 @@ class HandleDemandHotspotEvent:
                 strategy_name=RelocationStrategyName(raw_strategy),
                 correlation_id=event.correlation_id,
             )
+            self._processed_events_store.mark_as_processed(event.event_id)
             return HotspotHandlingResult(
                 processed=True,
                 duplicate=False,
@@ -324,6 +326,7 @@ class HandleDemandHotspotEvent:
             priority=priority,
             correlation_id=event.correlation_id,
         )
+        self._processed_events_store.mark_as_processed(event.event_id)
         return HotspotHandlingResult(
             processed=True,
             duplicate=False,
