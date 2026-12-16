@@ -52,3 +52,13 @@ output "maintenance_table_arn" {
   description = "ARN de la tabla DynamoDB del microservicio maintenance."
   value       = module.maintenance_table.table_arn
 }
+
+output "relocation_table_name" {
+  description = "Nombre de la tabla DynamoDB del microservicio relocation."
+  value       = module.relocation_table.table_name
+}
+
+output "relocation_table_arn" {
+  description = "ARN de la tabla DynamoDB del microservicio relocation."
+  value       = module.relocation_table.table_arn
+}
