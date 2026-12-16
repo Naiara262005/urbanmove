@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UrbanMove — Mantenimiento y Operaciones</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --ink: #17202a;
+      --muted: #5d6d7e;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --warn: #b45309;
+      --danger: #b91c1c;
+      --border: #d5dde5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+    header {
+      background: #0f172a;
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header span { font-size: 0.85rem; color: #94a3b8; }
+    nav {
+      display: flex;
+      gap: 0.5rem;
+      padding: 0.75rem 1.5rem;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      padding: 0.5rem 0.9rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    nav button.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main { max-width: 1120px; margin: 1.25rem auto; padding: 0 1rem 2rem; }
+    .banner {
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+      display: none;
+      font-size: 0.9rem;
+    }
+    .banner.ok { background: #dcfce7; color: #14532d; display: block; }
+    .banner.err { background: #fee2e2; color: #7f1d1d; display: block; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+    }
+    h2 { margin-top: 0; font-size: 1.05rem; }
+    .row { display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: end; margin-bottom: 0.75rem; }
+    label { display: flex; flex-direction: column; font-size: 0.8rem; color: var(--muted); gap: 0.25rem; }
+    input, select {
+      padding: 0.45rem 0.6rem;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 0.9rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0.5rem 0.9rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-dark); }
+    button.small {
+      padding: 0.25rem 0.55rem;
+      font-size: 0.78rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      margin-right: 0.25rem;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 0.55rem; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: #e2e8f0;
+    }
+    .badge.LOW_BATTERY, .badge.OPEN, .badge.PENDING { background: #fef3c7; color: var(--warn); }
+    .badge.AVAILABLE, .badge.COMPLETED { background: #dcfce7; color: #166534; }
+    .badge.WITHDRAWN, .badge.REPAIRING, .badge.IN_PROGRESS { background: #dbeafe; color: #1e40af; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>UrbanMove — App de Mantenimiento y Operaciones</h1>
+    <span id="corrDisplay">Correlation ID: —</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="showTab('fleet', this)">1. Flota y Alertas</button>
+    <button onclick="showTab('maintenance', this)">2. Órdenes de Mantenimiento</button>
+    <button onclick="showTab('inventory', this)">3. Compras / Alta de Recursos</button>
+    <button onclick="showTab('relocation', this)">4. Órdenes de Recolocación</button>
+  </nav>
+
+  <main>
+    <div id="banner" class="banner"></div>
+
+    <!-- 1. FLOTA Y ALERTAS -->
+    <section id="tab-fleet" class="panel active">
+      <div class="card">
+        <h2>Recursos con batería baja, avería o estado operativo</h2>
+        <div class="row">
+          <label>Estado
+            <select id="fleetStatus">
+              <option value="">Todos</option>
+              <option value="LOW_BATTERY" selected>LOW_BATTERY</option>
+              <option value="WITHDRAWN">WITHDRAWN</option>
+              <option value="CHARGING">CHARGING</option>
+              <option value="REPAIRING">REPAIRING</option>
+              <option value="AVAILABLE">AVAILABLE</option>
+              <option value="IN_USE">IN_USE</option>
+            </select>
+          </label>
+          <label>Zona <input id="fleetZone" placeholder="p. ej. zone-center" /></label>
+          <button class="primary" onclick="loadFleet()">Consultar flota</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Vehículo</th><th>Tipo</th><th>Zona</th><th>Estado</th><th>Batería</th></tr>
+          </thead>
+          <tbody id="fleetBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 2. MANTENIMIENTO -->
+    <section id="tab-maintenance" class="panel">
+      <div class="card">
+        <h2>Crear orden de mantenimiento (recarga, reparación o revisión)</h2>
+        <div class="row">
+          <label>Vehículo <input id="mVehicleId" placeholder="scooter-001" /></label>
+          <label>Tarea
+            <select id="mTaskType">
+              <option value="RECHARGE">RECHARGE</option>
+              <option value="REPAIR">REPAIR</option>
+              <option value="INSPECTION">INSPECTION</option>
+            </select>
+          </label>
+          <label>Zona <input id="mZoneId" placeholder="zone-center" /></label>
+          <label>Motivo <input id="mReason" placeholder="Batería baja / avería" /></label>
+          <button class="primary" onclick="createMaintenance()">Abrir orden</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Órdenes de mantenimiento (manuales y automáticas vía Lambda)</h2>
+        <div class="row">
+          <label>Estado
+            <select id="mFilterStatus">
+              <option value="">Todos</option>
+              <option value="OPEN">OPEN</option>
+              <option value="WITHDRAWN">WITHDRAWN</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="COMPLETED">COMPLETED</option>
+            </select>
+          </label>
+          <label>Técnico para acciones <input id="mTech" value="tech-ops-1" /></label>
+          <button class="primary" onclick="loadMaintenance()">Actualizar órdenes</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Orden</th><th>Vehículo</th><th>Tarea</th><th>Zona</th><th>Estado</th><th>Técnico</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="maintBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. COMPRAS / INVENTARIO -->
+    <section id="tab-inventory" class="panel">
+      <div class="card">
+        <h2>Registrar compra o incorporación de nuevo recurso</h2>
+        <div class="row">
+          <label>ID Vehículo <input id="invVehicleId" placeholder="bike-new-01" /></label>
+          <label>Tipo
+            <select id="invType">
+              <option value="BICYCLE">BICYCLE</option>
+              <option value="SCOOTER">SCOOTER</option>
+            </select>
+          </label>
+          <label>Modelo <input id="invModel" placeholder="UrbanBike Pro" /></label>
+          <label>Fecha compra <input id="invDate" type="date" value="2026-09-15" /></label>
+          <label>Zona inicial <input id="invZone" placeholder="zone-center" /></label>
+          <button class="primary" onclick="registerPurchase()">Registrar compra</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Inventario de activos</h2>
+        <div class="row">
+          <button class="primary" onclick="loadInventory()">Actualizar inventario</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Tipo</th><th>Modelo</th><th>Fecha compra</th><th>Zona</th><th>Estado adm.</th></tr>
+          </thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. RECOLOCACION -->
+    <section id="tab-relocation" class="panel">
+      <div class="card">
+        <h2>Órdenes de recolocación generadas por el sistema</h2>
+        <div class="row">
+          <label>Estado
+            <select id="rFilterStatus">
+              <option value="">Todos</option>
+              <option value="PENDING">PENDING</option>
+              <option value="ASSIGNED">ASSIGNED</option>
+              <option value="IN_PROGRESS">IN_PROGRESS</option>
+              <option value="COMPLETED">COMPLETED</option>
+            </select>
+          </label>
+          <label>Operario para acciones <input id="rOperator" value="op-van-1" /></label>
+          <button class="primary" onclick="loadRelocations()">Actualizar recolocaciones</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Orden</th><th>Ruta</th><th>Tipo / Cant.</th><th>Estado</th><th>Operario</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="relBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(name, btn) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    function notify(msg, isError = false) {
+      const el = document.getElementById('banner');
+      el.textContent = msg;
+      el.className = 'banner ' + (isError ? 'err' : 'ok');
+    }
+
+    async function apiFetch(url, options = {}) {
+      const resp = await fetch(url, {
+        headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+        ...options,
+      });
+      const corr = resp.headers.get('X-Correlation-ID');
+      if (corr) document.getElementById('corrDisplay').textContent = 'Correlation ID: ' + corr;
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const msg = data.detail || ('Error HTTP ' + resp.status);
+        notify(msg + (corr ? ' [' + corr + ']' : ''), true);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    async function loadFleet() {
+      const params = new URLSearchParams();
+      const st = document.getElementById('fleetStatus').value;
+      const zn = document.getElementById('fleetZone').value.trim();
+      if (st) params.set('status', st);
+      if (zn) params.set('zone_id', zn);
+      const items = await apiFetch('/api/fleet?' + params.toString());
+      document.getElementById('fleetBody').innerHTML = items.map(v => `
+        <tr>
+          <td>${v.vehicle_id}</td><td>${v.vehicle_type}</td><td>${v.zone_id}</td>
+          <td><span class="badge ${v.status}">${v.status}</span></td><td>${v.battery_level}%</td>
+        </tr>`).join('') || '<tr><td colspan="5">Sin recursos</td></tr>';
+      notify('Flota actualizada (' + items.length + ' recursos)');
+    }
+
+    async function loadMaintenance() {
+      const st = document.getElementById('mFilterStatus').value;
+      const q = st ? '?status=' + encodeURIComponent(st) : '';
+      const items = await apiFetch('/api/maintenance/orders' + q);
+      document.getElementById('maintBody').innerHTML = items.map(o => `
+        <tr>
+          <td>${o.order_id.slice(0, 8)}</td><td>${o.vehicle_id}</td><td>${o.task_type}</td>
+          <td>${o.zone_id}</td><td><span class="badge ${o.status}">${o.status}</span></td>
+          <td>${o.assigned_technician || '—'}</td>
+          <td>
+            <button class="small" onclick="maintAction('${o.order_id}', 'assign')">Asignar</button>
+            <button class="small" onclick="maintAction('${o.order_id}', 'withdraw')">Retirar</button>
+            <button class="small" onclick="maintAction('${o.order_id}', 'start')">Iniciar</button>
+            <button class="small" onclick="maintAction('${o.order_id}', 'complete')">En servicio</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="7">Sin órdenes</td></tr>';
+      notify('Órdenes de mantenimiento cargadas (' + items.length + ')');
+    }
+
+    async function createMaintenance() {
+      await apiFetch('/api/maintenance/orders', {
+        method: 'POST',
+        body: JSON.stringify({
+          vehicle_id: document.getElementById('mVehicleId').value,
+          task_type: document.getElementById('mTaskType').value,
+          zone_id: document.getElementById('mZoneId').value,
+          reason: document.getElementById('mReason').value,
+        }),
+      });
+      notify('Orden de mantenimiento creada');
+      await loadMaintenance();
+    }
+
+    async function maintAction(id, action) {
+      const tech = document.getElementById('mTech').value || 'tech-ops-1';
+      if (action === 'assign') {
+        await apiFetch(`/api/maintenance/orders/${id}/assign`, {
+          method: 'PATCH', body: JSON.stringify({ technician_id: tech }),
+        });
+      } else if (action === 'complete') {
+        await apiFetch(`/api/maintenance/orders/${id}/complete`, {
+          method: 'POST', body: JSON.stringify({ battery_level: 100 }),
+        });
+      } else {
+        await apiFetch(`/api/maintenance/orders/${id}/${action}`, {
+          method: 'POST', body: JSON.stringify({ technician_id: tech }),
+        });
+      }
+      notify('Acción ' + action + ' aplicada sobre orden ' + id.slice(0, 8));
+      await loadMaintenance();
+    }
+
+    async function registerPurchase() {
+      await apiFetch('/api/inventory/vehicles', {
+        method: 'POST',
+        body: JSON.stringify({
+          vehicle_id: document.getElementById('invVehicleId').value,
+          vehicle_type: document.getElementById('invType').value,
+          model: document.getElementById('invModel').value,
+          purchase_date: document.getElementById('invDate').value,
+          zone_id: document.getElementById('invZone').value,
+        }),
+      });
+      notify('Nuevo recurso registrado en inventario');
+      await loadInventory();
+    }
+
+    async function loadInventory() {
+      const items = await apiFetch('/api/inventory/vehicles');
+      document.getElementById('invBody').innerHTML = items.map(v => `
+        <tr>
+          <td>${v.vehicle_id}</td><td>${v.vehicle_type}</td><td>${v.model}</td>
+          <td>${v.purchase_date}</td><td>${v.zone_id}</td><td>${v.administrative_status}</td>
+        </tr>`).join('') || '<tr><td colspan="6">Sin activos</td></tr>';
+      notify('Inventario cargado (' + items.length + ' activos)');
+    }
+
+    async function loadRelocations() {
+      const st = document.getElementById('rFilterStatus').value;
+      const q = st ? '?status=' + encodeURIComponent(st) : '';
+      const items = await apiFetch('/api/relocation/orders' + q);
+      document.getElementById('relBody').innerHTML = items.map(o => `
+        <tr>
+          <td>${o.order_id.slice(0, 8)}</td><td>${o.source_zone_id} &rarr; ${o.target_zone_id}</td>
+          <td>${o.vehicle_type} (${o.quantity})</td><td><span class="badge ${o.status}">${o.status}</span></td>
+          <td>${o.assigned_operator || '—'}</td>
+          <td>
+            <button class="small" onclick="relocAction('${o.order_id}', 'assign')">Asignar</button>
+            <button class="small" onclick="relocAction('${o.order_id}', 'start')">En curso</button>
+            <button class="small" onclick="relocAction('${o.order_id}', 'complete')">Completar</button>
+          </td>
+        </tr>`).join('') || '<tr><td colspan="6">Sin órdenes de recolocación</td></tr>';
+      notify('Órdenes de recolocación cargadas (' + items.length + ')');
+    }
+
+    async function relocAction(id, action) {
+      const op = document.getElementById('rOperator').value || 'op-van-1';
+      if (action === 'assign') {
+        await apiFetch(`/api/relocation/orders/${id}/assign`, {
+          method: 'PATCH', body: JSON.stringify({ operator_id: op }),
+        });
+      } else if (action === 'start') {
+        await apiFetch(`/api/relocation/orders/${id}/start`, {
+          method: 'POST', body: JSON.stringify({ operator_id: op }),
+        });
+      } else {
+        await apiFetch(`/api/relocation/orders/${id}/complete`, {
+          method: 'POST', body: JSON.stringify({}),
+        });
+      }
+      notify('Recolocación ' + id.slice(0, 8) + ' actualizada (' + action + ')');
+      await loadRelocations();
+    }
+  </script>
+</body>
+</html>

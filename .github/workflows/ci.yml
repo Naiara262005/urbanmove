@@ -57,22 +57,28 @@ jobs:
           terraform -chdir=infra/dev validate
 
   build-containers:
-    name: Build Docker (${{ matrix.service }})
+    name: Build Docker (${{ matrix.target.name }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service:
-          - availability
-          - inventory
-          - maintenance
-          - relocation
+        target:
+          - name: availability
+            dockerfile: services/availability/Dockerfile
+          - name: inventory
+            dockerfile: services/inventory/Dockerfile
+          - name: maintenance
+            dockerfile: services/maintenance/Dockerfile
+          - name: relocation
+            dockerfile: services/relocation/Dockerfile
+          - name: maintenance-app
+            dockerfile: apps/maintenance_app/Dockerfile
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      - name: Construir imagen Docker de ${{ matrix.service }}
-        run: docker build -f services/${{ matrix.service }}/Dockerfile -t urbanmove-${{ matrix.service }}:ci .
+      - name: Construir imagen Docker de ${{ matrix.target.name }}
+        run: docker build -f ${{ matrix.target.dockerfile }} -t urbanmove-${{ matrix.target.name }}:ci .
 
   package-lambdas:
     name: Empaquetar Lambdas (Python 3.12)

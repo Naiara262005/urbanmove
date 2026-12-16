@@ -60,7 +60,7 @@ ignore = ["ANN401"]  # `Any` permitido de forma explícita (p. ej. payload de ev
 "tests/**" = ["S101", "S105", "S106", "ANN"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["shared", "services", "lambdas"]
+known-first-party = ["shared", "services", "lambdas", "apps"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -68,7 +68,7 @@ quote-style = "double"
 # -------------------------------------------------------------- Pytest
 [tool.pytest.ini_options]
 minversion = "8.0"
-testpaths = ["tests", "services", "lambdas"]
+testpaths = ["tests", "services", "lambdas", "apps"]
 pythonpath = ["."]
 addopts = "-ra --strict-markers --strict-config"
 markers = [
@@ -77,7 +77,7 @@ markers = [
 
 # ------------------------------------------------------------ Coverage
 [tool.coverage.run]
-source = ["shared", "services", "lambdas"]
+source = ["shared", "services", "lambdas", "apps"]
 branch = true
 
 [tool.coverage.report]

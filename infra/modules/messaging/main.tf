@@ -24,7 +24,7 @@ resource "aws_sqs_queue" "consumer" {
   for_each = var.consumers
 
   name                       = "urbanmove-${each.key}-${var.environment}"
-  visibility_timeout_seconds = 60
+  visibility_timeout_seconds = var.visibility_timeout_seconds
   message_retention_seconds  = 345600 # 4 dias
 
   redrive_policy = jsonencode({
