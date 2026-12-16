@@ -66,3 +66,14 @@ module "relocation_table" {
 
   environment = "dev"
 }
+
+module "lambda_maintenance_detector" {
+  source = "../modules/lambda_maintenance_detector"
+
+  environment                 = "dev"
+  source_queue_arn            = module.messaging.queue_arns["maintenance-detector"]
+  processed_events_table_name = module.storage.processed_events_table_name
+  maintenance_service_url     = "http://host.docker.internal:8003"
+  package_zip_path            = "${path.module}/../../lambdas/maintenance_detector/dist/maintenance_detector.zip"
+  aws_endpoint_url            = var.localstack_endpoint
+}
